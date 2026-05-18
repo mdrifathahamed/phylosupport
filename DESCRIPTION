@@ -14,9 +14,7 @@ Description: Provides a single function to parse node support labels from a
     development (Tarasov Lab, LUOMUS, University of Helsinki).
 License: MIT + file LICENSE
 Imports:
-    ape,
-    graphics,
-    stats
+    ape
 Suggests:
     testthat (>= 3.0.0),
     knitr,

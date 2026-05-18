@@ -1,10 +1,12 @@
-#' get_node_support-Parse Node Support Labels From A Phylogenetic Tree
+#' Parse Node Support Labels from a Phylogenetic Tree
+#'
 #'
 #' Extracts and parses the node labels stored in a `phylo` object's
 #' `$node.label` vector into a tidy data frame. Handles three common
 #' formats: single-value bootstrap proportions or posterior probabilities,
 #' and the slash-separated format used by ASTRAL, which stores two support
 #' values per node (e.g. `"0.98/95"`).
+#'
 #'
 #' @param tree A phylogenetic tree of class \code{"phylo"} (from the \code{ape} package).
 #'   The \code{node.label} element can be \code{NULL}, partially populated, or
@@ -76,16 +78,16 @@ get_node_support <- function(tree, round = NULL) {
   if (is.null(lbl)) {
     return(
       data.frame(
-        support_1 = rep(NA_real_, tree$Nnode),
-        support_2 = rep(NA_real_, tree$Nnode)
+        support_1 = rep(NA_real_, ape::Nnode(tree)),
+        support_2 = rep(NA_real_, ape::Nnode(tree))
       )
     )
   }
 
   # Pad with NA if the label vector is shorter than the number of internal nodes
   # (can happen when the root label is omitted)
-  if (length(lbl) < tree$Nnode) {
-    lbl <- c(lbl, rep(NA_character_, tree$Nnode - length(lbl)))
+  if (length(lbl) < ape::Nnode(tree)) {
+    lbl <- c(lbl, rep(NA_character_, ape::Nnode(tree) - length(lbl)))
   }
 
   # ---- Parse labels -----------------------------------------------------------

@@ -2,7 +2,7 @@
 % Please edit documentation in R/get_node_support.R
 \name{get_node_support}
 \alias{get_node_support}
-\title{get_node_support-Parse Node Support Labels From A Phylogenetic Tree}
+\title{Parse Node Support Labels from a Phylogenetic Tree}
 \usage{
 get_node_support(tree, round = NULL)
 }
