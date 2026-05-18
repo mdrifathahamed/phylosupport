@@ -1,5 +1,5 @@
 Package: phylosupport
-Title: Summarize and Visualize Node Support in Phylogenetic Trees
+Title: Parse Node Support Labels from Phylogenetic Trees
 Version: 0.1.0
 Authors@R: person(
     given = "Md Rifath",
@@ -7,15 +7,14 @@ Authors@R: person(
     role = c("aut", "cre"),
     email = "rifathahamed777@gmail.com"
   )
-Description: Provides tools for categorizing and visualizing node
-    support values in phylogenetic trees. Classifies internal nodes
-    into support tiers based on user-defined thresholds and optionally
-    plots the tree with nodes colored by tier. Handles bootstrap
+Description: Provides a single function to parse node support labels from a
+    phylogenetic tree object into a tidy data frame. Handles bootstrap
     proportions, Bayesian posterior probabilities, and ASTRAL local
-    posterior formats automatically.
+    posterior slash format. Built as a practice package for phylorug
+    development (Tarasov Lab, LUOMUS, University of Helsinki).
 License: MIT + file LICENSE
 Imports:
-    ape (>= 5.0),
+    ape,
     graphics,
     stats
 Suggests:
@@ -27,3 +26,4 @@ Roxygen: list(markdown = TRUE)
 RoxygenNote: 8.0.0
 URL: https://github.com/mdrifathahamed/phylosupport
 BugReports: https://github.com/mdrifathahamed/phylosupport/issues
+Config/testthat/edition: 3
