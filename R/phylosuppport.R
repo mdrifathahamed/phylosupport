@@ -1,26 +1,75 @@
-#' Summarize and Visualize Node Support in Phylogenetic Trees
+#' @title Summarize and Visualize Node Support in Phylogenetic Trees
+#'
+#' @description
+#'
 #' Categorizes internal nodes by their support values into three tiers
 #' (high, mid, low) based on user-defined thresholds. Optionally plots
 #' the tree with nodes colored by support tier.
-#' @param A phylogenetic tree of class \code{\link[ape]{phylo}} or s3 class
-#' Must contain numeric node labels representing support values.
-#' @param threshold_high threshold_high Numeric (0-100). Nodes at or above this value
-#' are classified as high support. Default is 95.
+#'
+#' @param tree A phylogenetic tree of class \code{\link[ape]{phylo}}.
+#'   Must contain numeric node labels representing support values.
+#' @param threshold_high Numeric (0-100). Nodes at or above this value
+#'   are classified as high support. Default is 95.
 #' @param threshold_low Numeric (0-100). Nodes below this value are
 #' classified as low support. Nodes between \code{threshold_low} and
 #' \code{threshold_high} are mid support. Default is 70.
-#' @param plot If TRUE, plots the tree with nodes colored by
-#'  support tier. Requires an active graphics device. Default is TRUE.
-#' @param colors  Named character vector with three elements: \code{high},
+#' @param plot If TRUE, plots the tree with nodes colored by support tier. Requires an active graphics device. Default is TRUE.
+#' @param colors Named character vector with elements \code{high},
+#'   \code{mid}, and \code{low} specifying node colors per support tier.
+#'   Default is \code{c(high="black", mid="grey60", low="white")}.
 #' @param cex Numeric. Size of node point symbols when plotting.
 #' Default is 1.2.
 #' @param return_data Logical. If TRUE, returns a data frame with one
 #'   row per internal node. Default is TRUE.
 #'
 #' @returns
+#' If \code{return_data = TRUE}, a data frame with columns:
+#'   \describe{
+#'     \item{node_id}{Integer. Node index in the phylo object.}
+#'     \item{label}{Character. Raw node label string.}
+#'     \item{support}{Numeric. Parsed support value (0-100 scale).}
+#'     \item{tier}{Character. One of "high", "mid", "low", or "missing".}
+#'   }
+#'   If \code{return_data = FALSE}, returns \code{NULL} invisibly.
+#'   In both cases, a summary is printed to the console and a plot is
+#'   produced if \code{plot = TRUE}.
+#'
+#' @details
+#' Node labels are parsed to handle three common formats:
+#' \itemize{
+#'   \item Bootstrap proportions: single integers 0-100 (e.g. \code{"95"})
+#'   \item Posterior probabilities: decimals 0-1 (e.g. \code{"0.98"}),
+#'     automatically scaled to 0-100
+#'   \item ASTRAL local posterior: slash-separated (e.g. \code{"0.98/0.95"}),
+#'     first value is used
+#' }
 #' @export
 #'
 #' @examples
+#' library(ape)
+#'
+#' # Simulate a tree with bootstrap support values
+#' set.seed(42)
+#' tree <- rtree(20)
+#' tree$node.label <- as.character(sample(50:100, tree$Nnode,
+#'                                        replace = TRUE))
+#'
+#' # Summary and plot with defaults
+#' result <- phylosupport(tree)
+#' head(result)
+#'
+#' # Custom thresholds, no plot
+#' result <-phylosupport(tree,
+#'                                  threshold_high = 90,
+#'                                  threshold_low  = 50,
+#'                                  plot           = FALSE)
+#'
+#' # Custom colors
+#' phylosupport(tree,
+#'              colors = c(high="navy", mid="orange", low="red"))
+#'
+#' @importFrom ape Ntip plot.phylo nodelabels
+#' @importFrom graphics legend points
 phylosupport <- function(tree,
                          threshold_high = 95,
                          threshold_low  = 70,
@@ -64,59 +113,41 @@ phylosupport <- function(tree,
 
     # ── 2. Extract and parse node labels ────────────────────────────────
 
-    ntip   <- ape::Ntip(tree)
-    nnodes <- tree$Nnode
+    # 2. Extract and parse node labels ----------------------------------------
+    ntip    <- ape::Ntip(tree)
+    nnodes  <- tree$Nnode
     node_ids <- (ntip + 1):(ntip + nnodes)
-    labels <- tree$node.label
+    labels  <- tree$node.label
 
-    # Handle missing node labels entirely
     if (is.null(labels) || length(labels) == 0) {
       stop("'tree' has no node labels (tree$node.label is NULL).\n",
            "  Node labels contain support values such as bootstrap scores.\n",
            "  Check that your tree file contains support values.")
     }
 
-    # Pad if shorter than Nnode
     if (length(labels) < nnodes) {
       warning("tree has ", nnodes, " internal nodes but only ",
               length(labels), " node labels. Missing labels treated as NA.")
       labels <- c(labels, rep(NA_character_, nnodes - length(labels)))
     }
 
-    # Parse ASTRAL slash format — take first value
-    labels_parsed <- sapply(strsplit(as.character(labels), "/"),
-                            function(x) x[1])
-
-    # Convert to numeric
+    labels_parsed <- sapply(strsplit(as.character(labels), "/"), function(x) x[1])
     support <- suppressWarnings(as.numeric(labels_parsed))
 
-    # Warn about unparseable labels
     n_bad <- sum(is.na(support) & !is.na(labels) & nzchar(labels))
-    if (n_bad > 0)
-      warning(n_bad, " node label(s) could not be converted to numbers ",
-              "and are treated as missing.\n",
+    if (n_bad > 0) {
+      warning(n_bad, " node label(s) could not be converted to numbers and are treated as missing.\n",
               "  Examples: ",
-              paste(head(labels[is.na(support) &
-                                  !is.na(labels) &
-                                  nzchar(labels)], 3),
+              # Called directly using the double colon operator:
+              paste(utils::head(labels[is.na(support) & !is.na(labels) & nzchar(labels)], 3),
                     collapse=", "))
-
-    # Detect scale: posterior probabilities (0-1) vs bootstrap (0-100)
-    non_na <- support[!is.na(support)]
-    if (length(non_na) > 0 && max(non_na) <= 1.0) {
-      support  <- support * 100
-      message("Note: support values appear to be on a 0-1 scale ",
-              "(posterior probabilities). Scaled to 0-100.")
     }
 
-    # ── 3. Classify into tiers ──────────────────────────────────────────
+   # 3. Classify into tiers --------------------------------------------------
 
-    tier <- dplyr::case_when(
-      is.na(support)              ~ "missing",
-      support >= threshold_high   ~ "high",
-      support >= threshold_low    ~ "mid",
-      TRUE                        ~ "low"
-    )
+    tier <- ifelse(is.na(support), "missing",
+                   ifelse(support >= threshold_high, "high",
+                          ifelse(support >= threshold_low,  "mid", "low")))
 
     # Wait — avoid dplyr dependency for a simple operation.
     # Use base R instead — better for a CRAN package with few dependencies:
@@ -150,7 +181,7 @@ phylosupport <- function(tree,
       "  Total internal nodes : ", n_total, "\n",
       "  High  (>= ", threshold_high, ")     : ",
       n_high,   "  ", pct(n_high),   "\n",
-      "  Mid   (", threshold_low, " to ", threshold_high - 1, ")  : ",
+      "  Mid  ([", threshold_low, ", ", threshold_high, "))  : ",,
       n_mid,    "  ", pct(n_mid),    "\n",
       "  Low   (<  ", threshold_low, ")     : ",
       n_low,    "  ", pct(n_low),    "\n",
@@ -171,8 +202,9 @@ phylosupport <- function(tree,
                                     "  |  mid >= ", threshold_low))
 
       # Map each node to its colour
-      node_colors <- colors[tier]
-      node_colors[is.na(node_colors)] <- "grey90"  # fallback for missing
+      node_colors <- ifelse(tier == "high", colors["high"],
+                            ifelse(tier == "mid", colors["mid"],
+                                   ifelse(tier == "low", colors["low"], "grey90")))  # fallback for missing
 
       # Draw filled circles at each internal node
       ape::nodelabels(

@@ -1,11 +1,27 @@
 Package: phylosupport
-Title: What the Package Does (One Line, Title Case)
-Version: 0.0.0.9000
-Authors@R: 
-    person("First", "Last", , "first.last@example.com", role = c("aut", "cre"))
-Description: What the package does (one paragraph).
-License: `use_mit_license()`, `use_gpl3_license()` or friends to pick a
-    license
+Title:Summarize and Visualize Node Support in Phylogenetic Trees
+Version: 0.1.0
+Authors@R: person(
+    given = "Md Rifath",
+    family = "Ahamed",
+    role = c("aut", "cre"),
+    email = "rifathahamed777@gmail.com"
+  )
+Description: Provides tools for categorizing and visualizing node
+    support values in phylogenetic trees. Classifies internal nodes
+    into support tiers based on user-defined thresholds and optionally
+    plots the tree with nodes colored by tier. Handles bootstrap
+    proportions, Bayesian posterior probabilities, and ASTRAL local
+    posterior formats automatically.
+License: MIT + file LICENSE
+Imports:
+    ape (>= 5.0),
+    graphics,
+    stats
+Suggests:
+    testthat (>= 3.0.0),
+    knitr,
+    rmarkdown
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
 RoxygenNote: 8.0.0
